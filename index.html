@@ -217,7 +217,7 @@
 <div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>if(typeof THREE==='undefined')document.write('<scr'+'ipt src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/scr'+'ipt>');</script>
 <script>
 /* ════════════════════════════════════════════════════════════════
    決戰中國 1945-1950 ── 國共內戰 3D 戰況特別節目
@@ -464,6 +464,54 @@ const EVENTS = [
   meta:'內戰五年　雙方軍民傷亡逾 <b>600萬</b>',fx:{battle:1}}
 ];
 
+/* ── 內建輕量軌道攝影機（取代 OrbitControls，零外部依賴）── */
+function SimpleOrbit(cam,dom){
+  this.target=new THREE.Vector3();
+  this.enableDamping=true;this.dampingFactor=0.07;
+  this.minDistance=14;this.maxDistance=420;
+  this.maxPolarAngle=Math.PI*0.49;this.minPolarAngle=0.06;
+  const sp=new THREE.Spherical();
+  let dTheta=0,dPhi=0,scale=1,panX=0,panY=0,drag=null;
+  const listeners={};
+  this.addEventListener=(t,f)=>{(listeners[t]=listeners[t]||[]).push(f);};
+  const fire=t=>{(listeners[t]||[]).forEach(f=>f());};
+  dom.addEventListener('pointerdown',e=>{
+    drag={x:e.clientX,y:e.clientY,btn:e.button,shift:e.shiftKey};
+    try{dom.setPointerCapture(e.pointerId);}catch(_){}
+    fire('start');
+  });
+  dom.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+    if(drag.btn===2||drag.shift){panX-=dx;panY+=dy;}
+    else{dTheta-=dx*0.0052;dPhi-=dy*0.0052;}
+  });
+  const end=()=>{drag=null;};
+  dom.addEventListener('pointerup',end);dom.addEventListener('pointercancel',end);
+  dom.addEventListener('wheel',e=>{
+    e.preventDefault();fire('start');
+    scale*= e.deltaY>0?1.13:1/1.13;
+  },{passive:false});
+  dom.addEventListener('contextmenu',e=>e.preventDefault());
+  this.update=()=>{
+    const offset=cam.position.clone().sub(this.target);
+    sp.setFromVector3(offset);
+    sp.theta+=dTheta;sp.phi+=dPhi;
+    sp.phi=Math.max(this.minPolarAngle,Math.min(this.maxPolarAngle,sp.phi));
+    sp.radius=Math.max(this.minDistance,Math.min(this.maxDistance,sp.radius*(1+(scale-1)*0.25)));
+    if(panX||panY){
+      const te=cam.matrix.elements,k=sp.radius*0.0013;
+      this.target.add(new THREE.Vector3(te[0],te[1],te[2]).multiplyScalar(-panX*k));
+      this.target.add(new THREE.Vector3(te[4],te[5],te[6]).multiplyScalar(panY*k));
+    }
+    offset.setFromSpherical(sp);
+    cam.position.copy(this.target).add(offset);
+    cam.lookAt(this.target);
+    const d=this.enableDamping?0.82:0;
+    dTheta*=d;dPhi*=d;panX*=d;panY*=d;scale=1+(scale-1)*d;
+  };
+}
+
 /* ════════════════ THREE.JS 場景 ════════════════ */
 let scene,camera,renderer,controls;
 const canvas=document.getElementById('c');
@@ -475,9 +523,7 @@ camera.position.set(0,170,150);
 renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-controls=new THREE.OrbitControls(camera,canvas);
-controls.enableDamping=true;controls.dampingFactor=0.07;
-controls.maxPolarAngle=Math.PI*0.49;controls.minDistance=14;controls.maxDistance=420;
+controls=new SimpleOrbit(camera,canvas);
 controls.target.set(0,0,10);
 
 scene.add(new THREE.HemisphereLight(0xbcd2ff,0x2a2218,0.85));
