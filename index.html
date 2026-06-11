@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>決戰中國 1945–1950 ── 國共內戰 3D 戰況特別節目</title>
+<style>
+  :root{
+    --blue:#3b7bff; --red:#ff4040; --gold:#e8c468; --bg:#06090f;
+    font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
+  }
+  html,body{margin:0;padding:0;overflow:hidden;background:var(--bg);width:100%;height:100%;}
+  #c{position:fixed;inset:0;display:block;}
+  .hud{position:fixed;z-index:10;color:#e8e8e8;user-select:none;}
+  /* ── letterbox / TV frame ───────────────────── */
+  #lbTop,#lbBot{position:fixed;left:0;right:0;height:0;background:#000;z-index:5;transition:height 1.2s ease;}
+  #lbTop{top:0}#lbBot{bottom:0}
+  body.cinema #lbTop,body.cinema #lbBot{height:0px;}
+  /* ── title bar ──────────────────────────────── */
+  #titleBar{top:10px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;}
+  #titleBar h1{margin:0;font-size:21px;letter-spacing:6px;color:var(--gold);
+    text-shadow:0 0 18px rgba(232,196,104,.45),0 2px 4px #000;font-weight:800;}
+  #titleBar .sub{font-size:11px;letter-spacing:3px;color:#9fb4cc;margin-top:2px;}
+  #liveBadge{position:fixed;top:14px;left:16px;display:flex;align-items:center;gap:7px;
+    background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15);padding:5px 12px;border-radius:4px;
+    font-size:12px;letter-spacing:2px;color:#fff;}
+  #liveBadge .dot{width:9px;height:9px;border-radius:50%;background:#ff2d2d;animation:blink 1.1s infinite;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+  #clock{position:fixed;top:14px;right:16px;text-align:right;background:rgba(0,0,0,.55);
+    border:1px solid rgba(255,255,255,.15);padding:6px 14px;border-radius:4px;}
+  #clock .ym{font-size:24px;font-weight:800;color:#fff;letter-spacing:1px;font-variant-numeric:tabular-nums;}
+  #clock .roc{font-size:11px;color:#9fb4cc;letter-spacing:1px;}
+  /* ── event card ─────────────────────────────── */
+  #eventCard{left:16px;top:120px;width:330px;max-width:42vw;background:linear-gradient(135deg,rgba(8,14,26,.92),rgba(10,18,34,.78));
+    border-left:4px solid var(--gold);border-radius:0 8px 8px 0;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.5);
+    opacity:0;transform:translateX(-25px);transition:opacity .5s,transform .5s;pointer-events:none;}
+  #eventCard.show{opacity:1;transform:translateX(0);}
+  #eventCard .date{font-size:12px;color:var(--gold);letter-spacing:2px;}
+  #eventCard h2{margin:4px 0 8px;font-size:21px;color:#fff;letter-spacing:2px;}
+  #eventCard .desc{font-size:13px;line-height:1.75;color:#cfd9e6;min-height:60px;}
+  #eventCard .meta{margin-top:9px;font-size:11.5px;color:#8fa3bc;border-top:1px dashed rgba(255,255,255,.15);padding-top:7px;line-height:1.6;}
+  .tagB{color:var(--blue);font-weight:700}.tagR{color:var(--red);font-weight:700}
+  /* ── strategy banner ────────────────────────── */
+  #stratBanner{left:50%;top:34%;transform:translate(-50%,-50%) scale(.6);text-align:center;opacity:0;pointer-events:none;
+    transition:opacity .25s, transform .35s cubic-bezier(.2,1.6,.4,1);}
+  #stratBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  #stratBanner .lbl{font-size:15px;letter-spacing:8px;color:#ffd9a0;text-shadow:0 0 10px #b8860b;}
+  #stratBanner .name{font-size:42px;font-weight:900;letter-spacing:8px;color:#fff;margin-top:4px;padding:8px 34px;
+    border-top:2px solid var(--gold);border-bottom:2px solid var(--gold);
+    background:linear-gradient(90deg,transparent,rgba(120,20,20,.78),transparent);
+    text-shadow:0 0 24px #ff5454,0 3px 5px #000;}
+  #stratBanner .by{font-size:13px;color:#ffd9a0;margin-top:6px;letter-spacing:3px;}
+  /* ── bottom timeline ────────────────────────── */
+  #bottomBar{left:0;right:0;bottom:0;padding:8px 18px 12px;background:linear-gradient(transparent,rgba(0,0,0,.82) 35%);}
+  #tlWrap{position:relative;height:34px;margin:0 6px;}
+  #tlTrack{position:absolute;left:0;right:0;top:15px;height:5px;background:rgba(255,255,255,.16);border-radius:3px;}
+  #tlFill{position:absolute;left:0;top:15px;height:5px;background:linear-gradient(90deg,#a33,var(--gold));border-radius:3px;width:0;}
+  .tlMark{position:absolute;top:9px;width:9px;height:9px;border-radius:50%;background:#444;border:2px solid #999;
+    transform:translateX(-50%);cursor:pointer;transition:transform .15s;}
+  .tlMark:hover{transform:translateX(-50%) scale(1.5);background:var(--gold);}
+  .tlMark.done{background:var(--gold);border-color:#fff3cf;}
+  .tlMark .tip{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;
+    background:rgba(0,0,0,.85);padding:3px 8px;border-radius:4px;color:#ffe9b8;opacity:0;pointer-events:none;transition:opacity .15s;}
+  .tlMark:hover .tip{opacity:1;}
+  #tlThumb{position:absolute;top:5px;width:4px;height:25px;background:#fff;border-radius:2px;transform:translateX(-50%);
+    box-shadow:0 0 8px #fff;pointer-events:none;}
+  #tlInput{position:absolute;inset:-4px 0;width:100%;opacity:0;cursor:pointer;margin:0;}
+  #tlYears{display:flex;justify-content:space-between;font-size:10.5px;color:#7e93ad;margin:2px 8px 4px;letter-spacing:1px;}
+  #ctrls{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:2px;flex-wrap:wrap;}
+  .btn{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);color:#e8e8e8;border-radius:5px;
+    padding:5px 13px;font-size:13px;cursor:pointer;letter-spacing:1px;font-family:inherit;transition:background .15s;}
+  .btn:hover{background:rgba(255,255,255,.2);}
+  .btn.on{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:700;}
+  .btn.big{font-size:15px;padding:6px 20px;}
+  /* ── right panel ────────────────────────────── */
+  #rightPanel{right:14px;top:120px;width:198px;display:flex;flex-direction:column;gap:10px;}
+  .panel{background:rgba(8,14,26,.82);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px 12px;}
+  .panel h3{margin:0 0 8px;font-size:12px;letter-spacing:3px;color:var(--gold);font-weight:700;}
+  .pwRow{display:flex;align-items:center;gap:6px;font-size:11px;margin:4px 0;}
+  .pwBarWrap{flex:1;height:10px;background:rgba(255,255,255,.1);border-radius:5px;overflow:hidden;}
+  .pwBar{height:100%;border-radius:5px;transition:width .4s;}
+  #pwBlueBar{background:linear-gradient(90deg,#1d4ed8,var(--blue));}
+  #pwRedBar{background:linear-gradient(90deg,#991b1b,var(--red));}
+  .pwNum{width:48px;text-align:right;font-variant-numeric:tabular-nums;}
+  .lgRow{display:flex;align-items:center;gap:8px;font-size:11.5px;margin:5px 0;color:#cfd9e6;}
+  .sw{width:13px;height:13px;border-radius:3px;flex:none;}
+  #camBtns{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+  #camBtns .btn{padding:4px 4px;font-size:11.5px;}
+  /* ── unit popup ─────────────────────────────── */
+  #unitPop{display:none;position:fixed;z-index:30;width:240px;background:rgba(6,12,24,.95);border-radius:8px;
+    border:1px solid rgba(255,255,255,.25);padding:12px 14px;box-shadow:0 10px 40px #000;}
+  #unitPop h4{margin:0 0 2px;font-size:16px;}
+  #unitPop .ldr{font-size:12px;color:var(--gold);margin-bottom:7px;}
+  #unitPop .row{display:flex;justify-content:space-between;font-size:12px;color:#cfd9e6;margin:3px 0;}
+  #unitPop .close{position:absolute;top:6px;right:10px;cursor:pointer;color:#889;font-size:14px;}
+  /* ── intro ──────────────────────────────────── */
+  #intro{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 35%,#16243d 0%,#05080f 70%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity 1s;}
+  #intro.hide{opacity:0;pointer-events:none;}
+  #intro .kicker{font-size:14px;letter-spacing:10px;color:#9fb4cc;}
+  #intro h1{font-size:54px;margin:0;letter-spacing:14px;color:var(--gold);text-shadow:0 0 40px rgba(232,196,104,.4);font-weight:900;}
+  #intro .years{font-size:20px;letter-spacing:6px;color:#fff;}
+  #intro .vs{display:flex;gap:26px;align-items:center;margin:10px 0 4px;font-size:16px;}
+  #intro .vs .b{color:var(--blue);font-weight:800}#intro .vs .r{color:var(--red);font-weight:800}
+  #intro .hint{font-size:12px;color:#7e93ad;max-width:520px;text-align:center;line-height:1.8;}
+  #intro .btns{display:flex;gap:14px;margin-top:10px;}
+  #loadMsg{font-size:12px;color:#7e93ad;}
+  /* misc */
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;
+    background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.5) 100%);}
+  #toast{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#ffe9b8;
+    padding:6px 18px;border-radius:20px;font-size:13px;letter-spacing:2px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:20;}
+  @media (max-width:820px){
+    #eventCard{width:260px;top:104px}#rightPanel{display:none}#titleBar h1{font-size:15px;letter-spacing:3px}
+    #intro h1{font-size:34px;letter-spacing:8px}
+  }
+</style>
+</head>
+<body class="cinema">
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="lbTop"></div><div id="lbBot"></div>
+
+<div id="intro">
+  <div class="kicker">電 視 特 別 節 目</div>
+  <h1>決戰中國</h1>
+  <div class="years">1945 ─ 1950　國共內戰全紀錄</div>
+  <div class="vs"><span class="b">■ 國民革命軍（國民黨）</span><span style="color:#888">VS</span><span class="r">■ 中國人民解放軍（共產黨）</span></div>
+  <div class="hint">
+    以 3D 戰況地圖重現五年內戰：時間軸推演、部隊動向、將領指揮、計策發動、天氣與戰場特效。<br>
+    滑鼠拖曳旋轉視角．滾輪縮放．右鍵平移．點擊軍旗查看部隊詳情．點擊時間軸圓點跳轉戰役。
+  </div>
+  <div class="btns">
+    <button class="btn big on" id="btnStartAuto">▶ 節目模式（自動運鏡播放）</button>
+    <button class="btn big" id="btnStartFree">✦ 互動模式（自由探索）</button>
+  </div>
+  <div id="loadMsg">載入 3D 引擎中…</div>
+</div>
+
+<div class="hud" id="titleBar">
+  <h1>決戰中國 1945–1950</h1>
+  <div class="sub">國共內戰 ３Ｄ 戰況特別報導</div>
+</div>
+<div class="hud" id="liveBadge"><span class="dot"></span>戰況播報</div>
+<div class="hud" id="clock"><div class="ym" id="clockYM">1945年8月</div><div class="roc" id="clockROC">民國34年</div></div>
+
+<div class="hud" id="eventCard">
+  <div class="date" id="evDate"></div>
+  <h2 id="evTitle"></h2>
+  <div class="desc" id="evDesc"></div>
+  <div class="meta" id="evMeta"></div>
+</div>
+
+<div class="hud" id="stratBanner">
+  <div class="lbl">── 計 策 發 動 ──</div>
+  <div class="name" id="stratName">關門打狗</div>
+  <div class="by" id="stratBy"></div>
+</div>
+
+<div class="hud" id="rightPanel">
+  <div class="panel">
+    <h3>戰 力 對 比（萬人）</h3>
+    <div class="pwRow"><span style="color:var(--blue)">國</span><div class="pwBarWrap"><div class="pwBar" id="pwBlueBar"></div></div><span class="pwNum" id="pwBlueNum"></span></div>
+    <div class="pwRow"><span style="color:var(--red)">共</span><div class="pwBarWrap"><div class="pwBar" id="pwRedBar"></div></div><span class="pwNum" id="pwRedNum"></span></div>
+  </div>
+  <div class="panel">
+    <h3>圖 例</h3>
+    <div class="lgRow"><span class="sw" style="background:var(--blue)"></span>國軍部隊（青天白日旗）</div>
+    <div class="lgRow"><span class="sw" style="background:var(--red)"></span>共軍部隊（八一軍旗）</div>
+    <div class="lgRow"><span class="sw" style="background:#ffd24d"></span>移動路線箭頭</div>
+    <div class="lgRow"><span class="sw" style="background:#ff7a00;border-radius:50%"></span>交戰 / 爆炸</div>
+    <div class="lgRow"><span class="sw" style="border:2px dashed #ff5050;background:none;border-radius:50%"></span>包圍圈</div>
+    <div class="lgRow"><span class="sw" style="background:#bcd6ff;border-radius:50%"></span>降雪　<span class="sw" style="background:#6fa8ff"></span>降雨</div>
+  </div>
+  <div class="panel">
+    <h3>快 速 視 角</h3>
+    <div id="camBtns">
+      <button class="btn" data-cam="all">全國鳥瞰</button>
+      <button class="btn" data-cam="ne">東北戰場</button>
+      <button class="btn" data-cam="n">華北戰場</button>
+      <button class="btn" data-cam="e">華東戰場</button>
+      <button class="btn" data-cam="nw">西北戰場</button>
+      <button class="btn" data-cam="s">華南．臺海</button>
+    </div>
+  </div>
+</div>
+
+<div id="unitPop">
+  <span class="close" onclick="this.parentElement.style.display='none'">✕</span>
+  <h4 id="upName"></h4><div class="ldr" id="upLeader"></div>
+  <div class="row"><span>所屬陣營</span><b id="upSide"></b></div>
+  <div class="row"><span>目前兵力</span><b id="upStr"></b></div>
+  <div class="row"><span>部隊狀態</span><b id="upState"></b></div>
+  <div class="row" id="upFateRow" style="display:none"><span>最終結局</span><b id="upFate" style="color:#ff9a9a"></b></div>
+</div>
+
+<div class="hud" id="bottomBar">
+  <div id="tlWrap">
+    <div id="tlTrack"></div><div id="tlFill"></div>
+    <div id="tlMarks"></div>
+    <div id="tlThumb"></div>
+    <input type="range" id="tlInput" min="0" max="58" step="0.02" value="0">
+  </div>
+  <div id="tlYears"><span>1945</span><span>1946</span><span>1947</span><span>1948</span><span>1949</span><span>1950</span></div>
+  <div id="ctrls">
+    <button class="btn big" id="btnPlay">⏸ 暫停</button>
+    <button class="btn" id="btnRestart">⟲ 重播</button>
+    <span style="font-size:12px;color:#8fa3bc;margin-left:6px">速度</span>
+    <button class="btn spd" data-s="0.5">0.5×</button>
+    <button class="btn spd on" data-s="1">1×</button>
+    <button class="btn spd" data-s="2">2×</button>
+    <button class="btn spd" data-s="4">4×</button>
+    <span style="width:10px"></span>
+    <button class="btn on" id="btnAutoCam">🎥 自動運鏡：開</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* ════════════════════════════════════════════════════════════════
+   決戰中國 1945-1950 ── 國共內戰 3D 戰況特別節目
+   時間單位：自 1945 年 8 月起算的「月」數，0 → 1945-08，58 → 1950-06
+   ════════════════════════════════════════════════════════════════ */
+'use strict';
+
+/* ── 座標轉換 ─────────────────────────────────── */
+const LON0=112.5, LAT0=32, SX=4.0, SZ=4.7;
+const toX = lon => (lon-LON0)*SX;
+const toZ = lat => -(lat-LAT0)*SZ;
+const T_END = 58;
+
+/* ── 中國海岸線（簡化多邊形，經緯度）──────────── */
+const COAST = [
+ [124.3,39.9],[123.6,39.75],[122.9,39.5],[122.2,39.2],[121.7,38.95],[121.2,38.8], // 遼東半島
+ [121.5,39.6],[122.0,40.2],[122.3,40.5],[121.6,40.85],[121.0,40.75],[120.4,40.2], // 遼東灣
+ [119.8,39.95],[119.0,39.4],[118.0,39.15],[117.75,39.0],[117.9,38.5],[118.4,38.1], // 渤海灣
+ [118.9,37.6],[119.6,37.25],[120.3,37.6],[121.0,37.6],[121.9,37.5],[122.55,37.4], // 山東北岸
+ [122.4,36.9],[121.6,36.7],[120.9,36.3],[120.4,36.05],[119.8,35.6],[119.4,35.1],  // 山東南岸
+ [119.2,34.7],[119.6,34.3],[120.3,33.5],[120.9,32.6],[121.4,31.9],[121.9,31.4],   // 江蘇
+ [121.3,30.8],[121.0,30.35],[121.6,30.1],[121.9,29.9],[121.5,29.3],[121.0,28.6],  // 杭州灣．浙江
+ [120.7,28.0],[120.3,27.3],[119.9,26.7],[119.6,26.1],[119.3,25.6],[118.6,24.9],   // 福建
+ [118.1,24.45],[117.4,23.85],[116.7,23.3],[116.0,22.9],[115.2,22.75],[114.4,22.5],// 粵東
+ [114.0,22.4],[113.6,22.6],[113.3,22.2],[112.7,21.9],[111.9,21.65],[111.0,21.5],  // 珠江口．粵西
+ [110.5,21.2],[110.4,20.5],[110.15,20.25],[109.9,21.0],[109.5,21.4],[108.9,21.5],[108.2,21.55], // 雷州．廣西
+ [105.0,22.6],[101.5,23.0],[99.0,24.0],[98.0,26.0],[98.0,47.0],[119.0,47.0],      // 西南陸界(粗略閉合)
+ [122.0,46.5],[127.0,45.5],[127.0,42.5],[126.5,41.5],[125.5,40.7],[124.3,39.9]    // 東北邊界．鴨綠江
+];
+const TAIWAN = [[121.0,25.32],[121.65,25.2],[121.95,24.95],[121.6,23.8],[121.2,22.7],[120.85,21.95],[120.35,22.5],[120.1,23.2],[120.05,23.9],[120.6,24.7],[121.0,25.32]];
+const HAINAN = [[110.65,20.0],[111.0,19.65],[110.7,18.8],[110.2,18.3],[109.5,18.2],[108.8,18.9],[108.65,19.4],[109.3,20.0],[110.0,20.1],[110.65,20.0]];
+
+function inPoly(poly,lon,lat){
+  let inside=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+    if(((yi>lat)!==(yj>lat)) && (lon < (xj-xi)*(lat-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+function isLand(lon,lat){ return inPoly(COAST,lon,lat)||inPoly(TAIWAN,lon,lat)||inPoly(HAINAN,lon,lat); }
+
+/* ── 地形高度（高斯山脈疊加）───────────────────── */
+const MTS = [ // [lon,lat,height,sigLon,sigLat]
+ [99,31,16,5.5,7],[100,36,12,4,4],[103,27,8,3.5,3.5],     // 青藏邊緣．橫斷．雲貴
+ [108.5,36.8,4.5,3.2,2.6],                                 // 黃土高原
+ [113.6,37.8,3.4,1.4,3.4],                                 // 太行山
+ [108.5,33.7,4.6,4.2,1.1],                                 // 秦嶺
+ [111.3,32.3,2.6,1.6,1.2],                                 // 武當．鄂西
+ [115.8,31.25,2.2,1.5,0.9],                                // 大別山
+ [117.8,36.2,1.5,1.4,0.9],[118.0,35.6,1.3,0.7,0.5],        // 魯中山地．孟良崮
+ [117.6,27.0,2.6,2.2,1.8],[112.0,25.2,2.4,3.0,1.2],        // 武夷山．南嶺
+ [110.0,28.5,2.8,2.4,2.0],                                  // 武陵．湘西
+ [121.3,43.5,2.0,2.2,2.5],[127.5,42.5,3.2,2.4,2.4],        // 大興安嶺南緣．長白山
+ [121.2,24.0,3.4,0.45,1.3],[109.7,18.9,1.8,0.7,0.5]        // 臺灣中央山脈．五指山
+];
+function terrainH(lon,lat){
+  if(!isLand(lon,lat)) return -1.4;
+  let h=0.55;
+  for(const m of MTS){
+    const dx=(lon-m[0])/m[3], dy=(lat-m[1])/m[4];
+    h+=m[2]*Math.exp(-(dx*dx+dy*dy));
+  }
+  h+=0.55*Math.sin(lon*2.1)*Math.cos(lat*1.7)+0.3*Math.sin(lon*5.3+1)*Math.sin(lat*4.7); // 細紋理
+  return Math.max(0.25,Math.min(h,17));
+}
+
+/* ── 河流 ─────────────────────────────────────── */
+const RIVERS = [
+ {name:'黃河',pts:[[100.5,35.2],[103.8,36.1],[105.2,37.6],[106.3,39.0],[108.3,40.4],[111.0,40.3],[111.2,39.4],[110.6,37.6],[110.5,35.8],[110.3,34.65],[112.0,34.8],[113.6,34.9],[114.8,35.2],[116.2,35.7],[117.3,36.8],[118.8,37.7]]},
+ {name:'長江',pts:[[100.5,30.0],[103.5,29.2],[104.6,28.8],[106.5,29.6],[108.0,30.4],[109.6,30.9],[111.3,30.7],[112.7,30.3],[114.3,30.6],[115.5,29.9],[116.0,29.75],[116.8,30.3],[117.7,30.8],[118.4,31.3],[118.8,32.1],[119.8,32.2],[120.7,31.95],[121.6,31.45]]},
+ {name:'松花江',pts:[[122.5,46.0],[124.5,45.5],[126.6,45.8],[127.0,45.3]]},
+ {name:'淮河',pts:[[112.8,32.4],[114.8,32.5],[116.0,32.55],[117.4,32.9],[118.8,33.2],[119.6,33.5]]},
+ {name:'珠江',pts:[[106.5,23.9],[108.5,23.4],[110.5,23.4],[112.0,23.1],[113.3,23.1],[113.6,22.6]]}
+];
+
+/* ── 城市（含控制權變化：[月,陣營]）────────────── */
+const CITIES = [
+ {n:'哈爾濱',lon:126.6,lat:45.8,ctrl:[[0,'R']]},
+ {n:'長春',lon:125.3,lat:43.9,ctrl:[[0,'N'],[9,'B'],[39.7,'R']]},
+ {n:'四平',lon:124.4,lat:43.2,ctrl:[[0,'R'],[8.7,'B'],[37,'R']],small:1},
+ {n:'瀋陽',lon:123.4,lat:41.8,ctrl:[[0,'N'],[4,'B'],[40,'R']]},
+ {n:'錦州',lon:121.1,lat:41.1,ctrl:[[2,'B'],[38.3,'R']],small:1},
+ {n:'北平',lon:116.4,lat:39.9,ctrl:[[0,'B'],[41.6,'R']]},
+ {n:'天津',lon:117.2,lat:39.1,ctrl:[[0,'B'],[41.2,'R']]},
+ {n:'張家口',lon:114.9,lat:40.8,ctrl:[[0,'R'],[14.5,'B'],[40.8,'R']],small:1},
+ {n:'太原',lon:112.5,lat:37.9,ctrl:[[0,'B'],[44.7,'R']]},
+ {n:'濟南',lon:117.0,lat:36.7,ctrl:[[0,'B'],[37.2,'R']]},
+ {n:'青島',lon:120.4,lat:36.05,ctrl:[[0,'B'],[46,'R']],small:1},
+ {n:'延安',lon:109.5,lat:36.6,ctrl:[[0,'R'],[19.2,'B'],[32.4,'R']]},
+ {n:'西安',lon:108.9,lat:34.3,ctrl:[[0,'B'],[45.2,'R']]},
+ {n:'蘭州',lon:103.8,lat:36.1,ctrl:[[0,'B'],[48.8,'R']],small:1},
+ {n:'徐州',lon:117.3,lat:34.3,ctrl:[[0,'B'],[40.4,'R']]},
+ {n:'開封',lon:114.3,lat:34.8,ctrl:[[0,'B'],[40.6,'R']],small:1},
+ {n:'南京',lon:118.8,lat:32.1,ctrl:[[0,'B'],[44.4,'R']],cap:1},
+ {n:'上海',lon:121.5,lat:31.2,ctrl:[[0,'B'],[45.5,'R']]},
+ {n:'杭州',lon:120.2,lat:30.3,ctrl:[[0,'B'],[44.8,'R']],small:1},
+ {n:'武漢',lon:114.3,lat:30.6,ctrl:[[0,'B'],[45.2,'R']]},
+ {n:'長沙',lon:113.0,lat:28.2,ctrl:[[0,'B'],[48,'R']],small:1},
+ {n:'重慶',lon:106.5,lat:29.6,ctrl:[[0,'B'],[51.9,'R']]},
+ {n:'成都',lon:104.1,lat:30.7,ctrl:[[0,'B'],[52.5,'R']]},
+ {n:'廣州',lon:113.3,lat:23.1,ctrl:[[0,'B'],[50.2,'R']]},
+ {n:'福州',lon:119.3,lat:26.1,ctrl:[[0,'B'],[49.2,'R']],small:1},
+ {n:'廈門',lon:118.06,lat:24.48,ctrl:[[0,'B'],[50.2,'R']],small:1},
+ {n:'金門',lon:118.42,lat:24.43,ctrl:[[0,'B']],small:1},
+ {n:'臺北',lon:121.5,lat:25.04,ctrl:[[0,'B']],cap2:1},
+ {n:'海口',lon:110.3,lat:20.03,ctrl:[[0,'B'],[56.6,'R']],small:1}
+];
+function cityCtrl(c,t){ let s='N'; for(const [tt,ss] of c.ctrl){ if(t>=tt) s=ss; } return s; }
+
+/* ── 部隊資料 kf:[月,經,緯,兵力萬,狀態] ─────────── */
+const UNITS = [
+/* ══ 共軍（紅）══ */
+ {id:'r1',side:'R',name:'東北野戰軍（四野）',leader:'林彪．羅榮桓',
+  kf:[[1,126.6,45.8,11,'出關進駐'],[7,124.4,43.2,30,'四平防禦'],[8.6,124.4,43.2,27,'激戰'],[9.6,126.6,45.8,26,'北撤整補'],
+      [35,125.3,44.5,70,'秋季整訓'],[37.5,121.1,41.1,72,'攻擊錦州'],[38.6,122.1,41.7,76,'遼西圍殲'],[40,123.4,41.8,80,'攻克瀋陽'],
+      [41,117.8,40.2,88,'秘密入關'],[42,116.7,39.95,90,'合圍平津'],[44.5,116.4,39.9,100,'進駐北平'],
+      [46.5,114.3,30.6,100,'南下中南'],[50,113.3,23.1,100,'攻克廣州'],[55,110.3,20.3,100,'渡海作戰'],[57,109.8,19.3,100,'攻佔海南'],[58,109.8,19.3,100,'戰役結束']]},
+ {id:'r2',side:'R',name:'華東野戰軍（三野）',leader:'陳毅．粟裕',
+  kf:[[0,118.3,35.1,27,'山東整備'],[20.5,118.05,35.45,28,'隱蔽機動'],[21.05,118.0,35.6,30,'圍殲74師'],[24,117.5,35.5,36,'休整補充'],
+      [36.8,117.0,36.7,44,'攻堅濟南'],[38.8,117.9,34.3,60,'淮海會戰'],[41.5,117.3,34.3,66,'會戰勝利'],
+      [43.8,118.8,32.6,70,'飲馬長江'],[44.35,118.8,32.1,72,'渡江攻南京'],[45.3,121.5,31.2,76,'攻克上海'],
+      [49,119.3,26.1,75,'南進福建'],[50.3,118.15,24.55,72,'金門受挫'],[58,119.3,26.1,73,'整補待命']]},
+ {id:'r3',side:'R',name:'中原野戰軍（二野）',leader:'劉伯承．鄧小平',
+  kf:[[0,114.5,36.6,12,'晉冀魯豫'],[22,114.0,33.4,12,'千里躍進'],[23.5,115.8,31.3,11,'立足大別山'],
+      [38.5,116.9,33.6,15,'淮海會戰'],[40.3,116.7,33.5,19,'圍殲黃維'],[44.3,116.5,30.5,30,'渡江西線'],
+      [46,115.9,28.7,35,'進軍江西'],[51,106.5,29.6,42,'席捲西南'],[52.5,104.1,30.7,46,'攻克成都'],[58,104.1,30.7,46,'西南底定']]},
+ {id:'r4',side:'R',name:'西北野戰軍（一野）',leader:'彭德懷',
+  kf:[[0,109.5,36.6,5,'守備延安'],[19.2,109.95,37.15,5,'蘑菇戰術'],[26,109.7,37.5,9,'內線反攻'],[32.5,109.5,36.6,15,'收復延安'],
+      [45.2,108.9,34.3,30,'解放西安'],[48.8,103.8,36.1,35,'攻克蘭州'],[58,103.8,36.1,35,'西北底定']]},
+ {id:'r5',side:'R',name:'華北軍區部隊',leader:'聶榮臻．徐向前',
+  kf:[[0,114.9,40.8,10,'察哈爾守備'],[14.6,114.2,38.8,12,'轉移阜平'],[39.5,115.7,39.7,25,'平津作戰'],
+      [42,116.0,39.7,28,'受降整編'],[44.6,112.5,37.9,30,'攻克太原'],[47,116.4,39.9,30,'衛戍平津'],[58,116.4,39.9,30,'衛戍平津']]},
+ {id:'r6',side:'R',name:'中共中央',leader:'毛澤東．周恩來',hq:1,
+  kf:[[0,109.5,36.6,1,'延安指揮'],[19.2,110.05,37.35,1,'轉戰陝北'],[33,114.0,38.35,1,'移駐西柏坡'],[42.6,116.4,39.95,1,'進駐北平'],[58,116.4,39.95,1,'開國建政']]},
+/* ══ 國軍（藍）══ */
+ {id:'b0',side:'B',name:'國民政府',leader:'蔣中正',hq:1,
+  kf:[[0,106.5,29.6,1,'重慶談判'],[9,118.8,32.1,1,'還都南京'],[43.8,118.8,32.1,1,'總統引退'],[44.25,113.3,23.1,1,'遷府廣州'],
+      [50.1,106.5,29.6,1,'遷府重慶'],[51.8,104.1,30.7,1,'遷府成都'],[52.3,121.5,25.04,1,'遷設臺北'],[58,121.5,25.04,1,'固守臺灣']]},
+ {id:'b1',side:'B',name:'東北剿匪總司令部',leader:'杜聿明→衛立煌',
+  kf:[[2,121.1,41.1,16,'登陸接收'],[5,123.4,41.8,22,'向北推進'],[8,124.4,43.2,26,'攻克四平'],[9.2,125.3,43.9,28,'進占長春'],
+      [14,123.4,41.8,30,'守備瀋陽'],[37.5,123.4,41.8,30,'坐困愁城'],[39.8,123.4,41.8,12,'總崩潰']],
+  die:40.1,fate:'瀋陽失守，東北全境易手'},
+ {id:'b2',side:'B',name:'第九兵團',leader:'廖耀湘',
+  kf:[[37,123.4,41.8,11,'西進援錦'],[38.6,122.1,41.7,11,'受阻黑山'],[39.2,122.3,41.85,4,'被圍']],
+  die:39.5,fate:'遼西會戰全軍覆沒，廖耀湘被俘'},
+ {id:'b3',side:'B',name:'錦州守備兵團',leader:'范漢傑',
+  kf:[[34,121.1,41.1,10,'守備錦州'],[37.8,121.1,41.1,10,'被圍'],[38.2,121.1,41.1,2,'城破']],
+  die:38.4,fate:'錦州陷落，范漢傑被俘'},
+ {id:'b4',side:'B',name:'華北剿匪總司令部',leader:'傅作義',
+  kf:[[0,114.9,40.8,25,'守備平綏'],[14,114.9,40.8,32,'攻取張家口'],[38,116.4,39.9,52,'收縮平津'],[40.5,116.4,39.9,52,'被圍北平'],[41.4,116.4,39.9,52,'和平談判']],
+  die:41.8,fate:'北平和平解放，所部 25 萬人接受改編'},
+ {id:'b5',side:'B',name:'天津警備司令部',leader:'陳長捷',
+  kf:[[38,117.2,39.1,13,'守備天津'],[40.7,117.2,39.1,13,'被圍'],[41.1,117.2,39.1,2,'城破']],
+  die:41.25,fate:'天津 29 小時陷落，陳長捷被俘'},
+ {id:'b6',side:'B',name:'第一戰區（西安綏署）',leader:'胡宗南',
+  kf:[[0,108.9,34.3,25,'關中整備'],[19.1,109.5,36.6,25,'攻佔延安'],[31,109.5,36.6,20,'撤離延安'],[32.5,108.9,34.3,20,'退守關中'],
+      [44.9,107.0,33.1,18,'退守漢中'],[51,104.1,30.7,15,'保衛成都'],[52.3,104.1,30.7,4,'部隊潰散']],
+  die:52.6,fate:'成都易手，殘部撤西昌後覆沒'},
+ {id:'b7',side:'B',name:'整編第七十四師',leader:'張靈甫',
+  kf:[[16,118.8,32.1,3.2,'御林軍整備'],[20,118.3,35.1,3.2,'進剿山東'],[20.8,118.0,35.55,3.2,'孤軍突出'],[21.1,118.0,35.6,3.2,'被圍孟良崮']],
+  die:21.5,fate:'全師覆沒，張靈甫陣亡'},
+ {id:'b8',side:'B',name:'第二綏靖區',leader:'王耀武',
+  kf:[[10,117.0,36.7,10,'守備濟南'],[36.85,117.0,36.7,10,'被圍'],[37.1,117.0,36.7,2,'城破']],
+  die:37.3,fate:'濟南陷落，王耀武被俘'},
+ {id:'b9',side:'B',name:'徐州剿總主力兵團',leader:'杜聿明．邱清泉',
+  kf:[[30,117.3,34.3,30,'徐州會戰'],[39.8,116.95,34.2,28,'放棄徐州'],[40.2,116.6,34.0,26,'被圍陳官莊'],[41,116.6,34.0,6,'突圍失敗']],
+  die:41.2,fate:'全軍覆沒，杜聿明被俘、邱清泉陣亡'},
+ {id:'b10',side:'B',name:'第七兵團',leader:'黃百韜',
+  kf:[[37,118.3,34.1,12,'新安鎮集結'],[38.9,117.9,34.3,12,'被圍碾莊'],[39.4,117.9,34.3,2,'死守']],
+  die:39.6,fate:'碾莊覆沒，黃百韜自戕'},
+ {id:'b11',side:'B',name:'第十二兵團',leader:'黃維',
+  kf:[[38,114.3,30.6,12,'馳援徐蚌'],[39.4,116.7,33.5,12,'被圍雙堆集'],[40.3,116.7,33.5,3,'糧彈兩絕']],
+  die:40.5,fate:'雙堆集覆沒，黃維被俘'},
+ {id:'b12',side:'B',name:'京滬杭警備總部',leader:'湯恩伯',
+  kf:[[41,118.8,32.1,45,'長江布防'],[44.25,120.0,31.5,40,'防線崩潰'],[44.8,121.5,31.2,35,'守備上海'],[45.4,121.5,31.2,25,'海運撤退'],[46.2,121.5,25.04,20,'撤抵臺灣'],[58,121.5,25.04,20,'整訓備戰']]},
+ {id:'b13',side:'B',name:'第十二兵團（金門）',leader:'胡璉',
+  kf:[[49.5,118.55,24.42,4,'增防金門'],[50.1,118.4,24.45,4,'古寧頭迎戰'],[50.4,118.42,24.43,4,'大捷'],[58,118.42,24.43,4,'固守金門']]},
+ {id:'b14',side:'B',name:'華中剿匪總司令部',leader:'白崇禧',
+  kf:[[20,114.3,30.6,25,'坐鎮華中'],[45.3,113.0,28.2,22,'退守湖南'],[48.8,112.6,27.2,16,'衡寶受挫'],[50.5,108.3,22.8,10,'退守廣西'],[51.7,108.3,22.8,3,'兵團瓦解']],
+  die:52,fate:'桂系主力覆沒，殘部撤海南'},
+ {id:'b15',side:'B',name:'海南防衛總司令部',leader:'薛岳',
+  kf:[[52.2,110.3,20.05,10,'伯陵防線'],[56.2,110.3,20.05,8,'抗登陸戰'],[56.9,110.3,20.05,5,'奉命撤退']],
+  die:57.2,fate:'海南失守，部隊海運撤臺'}
+];
+
+/* ── 事件資料 ─────────────────────────────────── */
+const EVENTS = [
+ {t0:0,t1:1.6,date:'1945年8月–10月',title:'抗戰勝利．重慶談判',loc:[106.5,29.6],dist:60,
+  desc:'八年抗戰結束，蔣中正三電邀毛澤東赴重慶談判，雙方簽署《雙十協定》。然而和平的表象之下，國共都在加緊搶占受降地盤，戰雲已然密布。',
+  meta:'國軍總兵力約 <b class="tagB">430萬</b>　共軍約 <b class="tagR">127萬</b>',fx:{}},
+ {t0:2,t1:6.5,date:'1945年10月–1946年2月',title:'搶占東北',loc:[122.5,42.5],dist:75,
+  desc:'蘇軍撤離在即，國軍精銳新一軍、新六軍自秦皇島登陸，沿北寧線搶占錦州、瀋陽；林彪率十一萬部隊兼程出關，搶先控制北滿。黑土地成為第一個火藥桶。',
+  meta:'<b class="tagB">杜聿明</b>（東北保安司令）對<b class="tagR">林彪</b>（東北民主聯軍）',fx:{move:1}},
+ {t0:8,t1:9.6,date:'1946年4月–5月',title:'四平街會戰',loc:[124.4,43.2],dist:48,
+  desc:'杜聿明揮軍北上，與林彪在四平血戰一個月。共軍傷亡慘重，棄守四平、長春，一路北撤過松花江。國軍兵鋒止於此線，東北暫成南北對峙。',
+  meta:'結果：<b class="tagB">國軍勝</b>　共軍傷亡約 8,000 餘人',fx:{battle:1}},
+ {t0:10,t1:12,date:'1946年6月–8月',title:'全面內戰爆發',loc:[114.6,31.7],dist:70,
+  desc:'1946 年 6 月 26 日，國軍三十萬人圍攻中原解放區，李先念部分路突圍——全面內戰正式爆發。國軍憑藉絕對優勢兵力向各解放區全面進攻。',
+  meta:'兵力對比　<b class="tagB">430萬</b> ： <b class="tagR">127萬</b>（約 3.4 : 1）',fx:{battle:1}},
+ {t0:19,t1:20.2,date:'1947年3月',title:'延安失守．蘑菇戰術',loc:[109.5,36.6],dist:46,
+  desc:'胡宗南率 25 萬大軍攻佔延安，卻撲了個空——毛澤東率中央機關轉戰陝北，始終未離開。彭德懷以「蘑菇戰術」牽著國軍鼻子走，青化砭、羊馬河、蟠龍三戰三捷。',
+  meta:'計策：<b class="tagR">蘑菇戰術</b>──拖疲、拖瘦、再殲滅',fx:{battle:1,strat:{name:'蘑菇戰術',by:'共軍．彭德懷',at:19.3}}},
+ {t0:21,t1:21.6,date:'1947年5月',title:'孟良崮戰役',loc:[118.0,35.6],dist:40,
+  desc:'粟裕大膽穿插分割，從國軍重兵集團正中「挖出」王牌整編七十四師，圍困於孟良崮。激戰三晝夜，全師三萬二千人覆沒，師長張靈甫陣亡，舉國震動。',
+  meta:'計策：<b class="tagR">百萬軍中取上將首級</b>　結果：<b class="tagR">共軍勝</b>',fx:{battle:1,strat:{name:'猛虎掏心',by:'共軍．粟裕',at:21.05}}},
+ {t0:22,t1:24,date:'1947年6月–8月',title:'千里躍進大別山',loc:[115.8,31.3],dist:62,
+  desc:'劉伯承、鄧小平率十二萬大軍不要後方、千里躍進大別山，直插國統區心臟，威逼武漢與南京。戰爭從此由解放區內線轉向國統區外線——攻守易勢的轉捩點。',
+  meta:'計策：<b class="tagR">中央突破．經略中原</b>',fx:{strat:{name:'中央突破',by:'共軍．劉伯承．鄧小平',at:22.2},move:1}},
+ {t0:36.8,t1:37.35,date:'1948年9月',title:'濟南戰役',loc:[117.0,36.7],dist:42,
+  desc:'許世友率華野山東兵團八晝夜攻克十萬重兵設防的濟南，活捉王耀武。國軍重點守備的大城市首次被攻克——戰略決戰的序幕就此拉開。',
+  meta:'結果：<b class="tagR">共軍勝</b>　國軍損失 10.4 萬人',fx:{battle:1}},
+ {t0:37.5,t1:40.2,date:'1948年9月–11月',title:'遼瀋戰役',loc:[121.8,41.4],dist:72,
+  desc:'林彪百萬大軍南下北寧線，先克錦州、關閉東北大門；長春守軍投誠，廖耀湘兵團在遼西黑山覆滅，瀋陽隨之易手。47 萬國軍精銳盡喪，國共兵力對比首次逆轉。',
+  meta:'計策：<b class="tagR">關門打狗</b>　國軍損失 <b>47.2萬</b>　天候：初冬風雪',
+  fx:{battle:1,siege:[[121.1,41.1],[125.3,43.9]],weather:'snow',strat:{name:'關門打狗',by:'共軍．毛澤東／林彪',at:37.7}}},
+ {t0:38.8,t1:41.3,date:'1948年11月–1949年1月',title:'淮海戰役（徐蚌會戰）',loc:[117.2,33.9],dist:70,
+  desc:'六十萬對八十萬的史詩決戰。黃百韜兵團覆沒碾莊、黃維兵團困死雙堆集、杜聿明集團冰雪中全軍覆沒於陳官莊。國軍在長江以北的精銳喪失殆盡，京畿門戶洞開。',
+  meta:'計策：<b class="tagR">中間突破．分段殲滅</b>　國軍損失 <b>55.5萬</b>',
+  fx:{battle:1,siege:[[117.9,34.3],[116.7,33.5],[116.6,34.0]],weather:'snow',strat:{name:'中間突破．分段殲滅',by:'共軍．粟裕／劉伯承',at:39.0}}},
+ {t0:39.5,t1:41.9,date:'1948年11月–1949年1月',title:'平津戰役',loc:[116.7,39.6],dist:58,
+  desc:'東北野戰軍提前秘密入關，會同華北軍區「圍而不打、隔而不圍」，先斷傅作義西逃南撤之路。天津 29 小時城破後，傅作義接受和平改編，千年古都北平兵不血刃易幟。',
+  meta:'計策：<b class="tagR">圍而不打．隔而不圍</b>　國軍損失／改編 <b>52萬</b>',
+  fx:{siege:[[116.4,39.9],[117.2,39.1]],weather:'snow',strat:{name:'圍而不打．隔而不圍',by:'共軍．毛澤東',at:39.8}}},
+ {t0:44,t1:44.65,date:'1949年4月',title:'渡江戰役',loc:[118.8,31.9],dist:58,
+  desc:'國共和談破裂。4 月 20 日夜，百萬大軍在西起湖口、東至江陰的千里江面同時強渡長江；23 日南京易手，總統府升起紅旗，國民政府南遷廣州。',
+  meta:'計策：<b class="tagR">百萬雄師過大江</b>　天候：春雨．江霧',
+  fx:{battle:1,weather:'rain',strat:{name:'百萬雄師過大江',by:'共軍．渡江戰役總前委',at:44.1}}},
+ {t0:44.8,t1:45.7,date:'1949年5月',title:'上海戰役',loc:[121.5,31.2],dist:46,
+  desc:'三野兵臨上海，為保全城市改以「瓷器店裡打老鼠」方式攻堅。5 月 27 日上海易手，湯恩伯主力自吳淞口海運撤往臺灣。同月，西安、武漢相繼失守。',
+  meta:'結果：<b class="tagR">共軍勝</b>　國軍主力海運撤臺',fx:{battle:1}},
+ {t0:48.4,t1:49,date:'1949年8月',title:'蘭州戰役',loc:[103.8,36.1],dist:50,
+  desc:'彭德懷第一野戰軍強攻蘭州，馬步芳「馬家軍」主力覆滅，西北戰局底定。隨後新疆通電易幟，大西北全境變色。',
+  meta:'結果：<b class="tagR">共軍勝</b>',fx:{battle:1}},
+ {t0:50,t1:50.55,date:'1949年10月',title:'古寧頭戰役（金門大捷）',loc:[118.42,24.43],dist:34,
+  desc:'共軍九千餘人夜渡攻金門，搶灘古寧頭後潮退船毀、後援斷絕。胡璉兵團會同戰車部隊三日激戰全殲登陸共軍——這場關鍵勝利穩住臺海，奠定兩岸分治格局。',
+  meta:'結果：<b class="tagB">國軍勝</b>　登陸共軍 9,000 餘人全沒',
+  fx:{battle:1,strat:{name:'灘頭逆襲',by:'國軍．胡璉／高魁元',at:50.12}}},
+ {t0:51,t1:52.7,date:'1949年11月–12月',title:'西南戰役．政府遷臺',loc:[105.5,30.0],dist:66,
+  desc:'二野席捲大西南，重慶、成都相繼易手，胡宗南集團瓦解。12 月 7 日，國民政府正式遷設臺北，兩岸從此隔海對峙。',
+  meta:'<b class="tagB">中華民國政府遷臺北</b>　<b class="tagR">中華人民共和國</b>已於 10 月 1 日建政',fx:{battle:1,move:1}},
+ {t0:56,t1:57.3,date:'1950年4月–5月',title:'海南島戰役．戰事落幕',loc:[110.2,19.8],dist:48,
+  desc:'韓先楚以木帆船跨越瓊州海峽強行登陸，薛岳「伯陵防線」瓦解，守軍海運撤臺；5 月舟山主動撤退。大規模戰事至此落幕，海峽兩岸對峙格局正式成形。',
+  meta:'內戰五年　雙方軍民傷亡逾 <b>600萬</b>',fx:{battle:1}}
+];
+
+/* ════════════════ THREE.JS 場景 ════════════════ */
+let scene,camera,renderer,controls;
+const canvas=document.getElementById('c');
+scene=new THREE.Scene();
+scene.background=new THREE.Color(0x06090f);
+scene.fog=new THREE.Fog(0x06090f,260,560);
+camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,0.5,1200);
+camera.position.set(0,170,150);
+renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=0.07;
+controls.maxPolarAngle=Math.PI*0.49;controls.minDistance=14;controls.maxDistance=420;
+controls.target.set(0,0,10);
+
+scene.add(new THREE.HemisphereLight(0xbcd2ff,0x2a2218,0.85));
+const sun=new THREE.DirectionalLight(0xfff2dd,1.0);
+sun.position.set(-80,140,60);scene.add(sun);
+
+/* ── 地形 ─────────────────────────────────────── */
+(function buildTerrain(){
+  const LON_MIN=97.5,LON_MAX=127.5,LAT_MIN=17,LAT_MAX=47,SEG=230;
+  const W=(LON_MAX-LON_MIN)*SX,H=(LAT_MAX-LAT_MIN)*SZ;
+  const geo=new THREE.PlaneGeometry(W,H,SEG,SEG);
+  geo.rotateX(-Math.PI/2);
+  const pos=geo.attributes.position;
+  const colors=new Float32Array(pos.count*3);
+  const cSea=new THREE.Color(0x0d2742),cSeaSh=new THREE.Color(0x14405f),
+        cLow=new THREE.Color(0x2e5d34),cMid=new THREE.Color(0x6e7a3a),
+        cHigh=new THREE.Color(0x8a6f4d),cSnow=new THREE.Color(0xcfc6b8);
+  const tmp=new THREE.Color();
+  // 中心對齊：x=0 ↔ lon LON0
+  const offX=toX((LON_MIN+LON_MAX)/2), offZ=toZ((LAT_MIN+LAT_MAX)/2);
+  for(let i=0;i<pos.count;i++){
+    const wx=pos.getX(i)+offX, wz=pos.getZ(i)+offZ;
+    const lon=wx/SX+LON0, lat=-wz/SZ+LAT0;
+    const h=terrainH(lon,lat);
+    pos.setX(i,wx);pos.setZ(i,wz);
+    pos.setY(i,h<0?-0.7:h*0.9);
+    if(h<0){ tmp.copy(cSea).lerp(cSeaSh,Math.random()*0.18+(lat<25?0.15:0)); }
+    else{
+      const f=Math.min(h/15,1);
+      if(f<0.18) tmp.copy(cLow).lerp(cMid,f/0.18);
+      else if(f<0.5) tmp.copy(cMid).lerp(cHigh,(f-0.18)/0.32);
+      else tmp.copy(cHigh).lerp(cSnow,(f-0.5)/0.5);
+      tmp.offsetHSL(0,(Math.random()-0.5)*0.03,(Math.random()-0.5)*0.035);
+    }
+    colors[i*3]=tmp.r;colors[i*3+1]=tmp.g;colors[i*3+2]=tmp.b;
+  }
+  geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true});
+  scene.add(new THREE.Mesh(geo,mat));
+  // 海面
+  const sea=new THREE.Mesh(new THREE.PlaneGeometry(W*1.6,H*1.6),
+    new THREE.MeshLambertMaterial({color:0x0e2c4d,transparent:true,opacity:0.85}));
+  sea.rotation.x=-Math.PI/2;sea.position.y=-0.25;
+  sea.position.set(offX,-0.25,offZ);
+  scene.add(sea);
+})();
+
+function groundY(lon,lat){ const h=terrainH(lon,lat); return (h<0?-0.7:h*0.9); }
+function posOf(lon,lat,up=0){ return new THREE.Vector3(toX(lon),Math.max(groundY(lon,lat),0)+up,toZ(lat)); }
+
+/* ── 河流 ─────────────────────────────────────── */
+for(const r of RIVERS){
+  const pts=r.pts.map(p=>posOf(p[0],p[1],0.35));
+  const curve=new THREE.CatmullRomCurve3(pts);
+  const geo=new THREE.BufferGeometry().setFromPoints(curve.getPoints(140));
+  scene.add(new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x4f9fe0,transparent:true,opacity:0.8})));
+}
+
+/* ── 文字 Sprite 工具 ─────────────────────────── */
+function makeLabel(text,{size=30,color='#fff',stroke='#000',bg=null,pad=8,scale=1}={}){
+  const cv=document.createElement('canvas'),ctx=cv.getContext('2d');
+  ctx.font=`bold ${size}px "Microsoft JhengHei","Noto Sans TC",sans-serif`;
+  const w=Math.ceil(ctx.measureText(text).width)+pad*2,h=size+pad*2;
+  cv.width=w;cv.height=h;
+  if(bg){ctx.fillStyle=bg;roundRect(ctx,0,0,w,h,6);ctx.fill();}
+  ctx.font=`bold ${size}px "Microsoft JhengHei","Noto Sans TC",sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=5;ctx.strokeStyle=stroke;ctx.strokeText(text,w/2,h/2);
+  ctx.fillStyle=color;ctx.fillText(text,w/2,h/2);
+  const tex=new THREE.CanvasTexture(cv);tex.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
+  sp.scale.set(w/size*2.2*scale,h/size*2.2*scale,1);
+  return sp;
+}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+/* ── 城市標記 ─────────────────────────────────── */
+const cityObjs=[];
+for(const c of CITIES){
+  const g=new THREE.Group();
+  const p=posOf(c.lon,c.lat,0);
+  g.position.copy(p);
+  const dot=new THREE.Mesh(new THREE.CylinderGeometry(c.small?0.55:0.85,c.small?0.7:1.05,0.5,16),
+    new THREE.MeshLambertMaterial({color:0x999999}));
+  dot.position.y=0.25;g.add(dot);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(c.small?0.9:1.3,c.small?1.15:1.6,24),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.5,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=0.06;g.add(ring);
+  const lbl=makeLabel(c.n,{size:c.small?24:30,color:'#fff',scale:c.small?0.62:0.8});
+  lbl.position.y=c.small?2.2:2.8;g.add(lbl);
+  if(c.cap||c.cap2){ const star=makeLabel('★',{size:26,color:'#ffd24d',scale:0.6}); star.position.y=c.small?3.6:4.4; g.add(star); }
+  scene.add(g);
+  cityObjs.push({c,dot,ring});
+}
+function updateCities(t){
+  for(const o of cityObjs){
+    const s=cityCtrl(o.c,t);
+    const col=s==='R'?0xff4040:(s==='B'?0x3b7bff:0x9aa4ad);
+    o.dot.material.color.setHex(col);
+    o.ring.material.color.setHex(col);
+  }
+}
+
+/* ── 軍旗材質 ─────────────────────────────────── */
+function kmtFlagTexture(){
+  const cv=document.createElement('canvas');cv.width=192;cv.height=128;
+  const x=cv.getContext('2d');
+  x.fillStyle='#10318f';x.fillRect(0,0,192,128);            // 青天
+  const cx=96,cy=64,R=46;
+  x.fillStyle='#fff';
+  for(let i=0;i<12;i++){                                     // 白日十二道光芒
+    const a=i*Math.PI/6;
+    x.beginPath();
+    x.moveTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);
+    x.lineTo(cx+Math.cos(a+0.16)*R*0.55,cy+Math.sin(a+0.16)*R*0.55);
+    x.lineTo(cx+Math.cos(a-0.16)*R*0.55,cy+Math.sin(a-0.16)*R*0.55);
+    x.closePath();x.fill();
+  }
+  x.fillStyle='#10318f';x.beginPath();x.arc(cx,cy,R*0.5,0,7);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(cx,cy,R*0.4,0,7);x.fill();
+  const t=new THREE.CanvasTexture(cv);t.minFilter=THREE.LinearFilter;return t;
+}
+function plaFlagTexture(){
+  const cv=document.createElement('canvas');cv.width=192;cv.height=128;
+  const x=cv.getContext('2d');
+  x.fillStyle='#cf1f1f';x.fillRect(0,0,192,128);            // 紅底
+  x.fillStyle='#ffd700';
+  const cx=52,cy=56,R=30;                                    // 金星
+  x.beginPath();
+  for(let i=0;i<10;i++){
+    const r=i%2?R*0.42:R, a=-Math.PI/2+i*Math.PI/5;
+    x[i?'lineTo':'moveTo'](cx+Math.cos(a)*r,cy+Math.sin(a)*r);
+  }
+  x.closePath();x.fill();
+  x.font='bold 44px "Microsoft JhengHei",serif';x.textAlign='center';
+  x.fillText('八',128,62);x.fillText('一',168,62);           // 八一
+  const t=new THREE.CanvasTexture(cv);t.minFilter=THREE.LinearFilter;return t;
+}
+const TEX_KMT=kmtFlagTexture(),TEX_PLA=plaFlagTexture();
+
+/* ── 部隊物件 ─────────────────────────────────── */
+const STATE_SIEGED=['被圍','城破','死守','糧彈兩絕','被圍孟良崮','被圍碾莊','被圍雙堆集','被圍陳官莊','被圍北平','坐困愁城'];
+const unitObjs=[];
+const flagGeo=new THREE.PlaneGeometry(4.6,3.05,12,7);
+for(const u of UNITS){
+  const g=new THREE.Group();
+  const col=u.side==='R'?0xff4040:0x3b7bff;
+  // 旗桿
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.13,7.2,8),
+    new THREE.MeshLambertMaterial({color:0xd8d4c8}));
+  pole.position.y=3.6;g.add(pole);
+  // 旗面（複製幾何，獨立波動）
+  const fg=flagGeo.clone();
+  const flag=new THREE.Mesh(fg,new THREE.MeshLambertMaterial({
+    map:u.side==='R'?TEX_PLA:TEX_KMT,side:THREE.DoubleSide}));
+  flag.position.set(2.35,5.85,0);g.add(flag);
+  flag.userData.base=fg.attributes.position.array.slice();
+  // 底座
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(u.hq?1.5:1.9,u.hq?1.8:2.3,0.55,6),
+    new THREE.MeshLambertMaterial({color:col,transparent:true,opacity:0.92}));
+  base.position.y=0.27;g.add(base);
+  const baseRing=new THREE.Mesh(new THREE.RingGeometry(2.4,2.85,28),
+    new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.55,side:THREE.DoubleSide}));
+  baseRing.rotation.x=-Math.PI/2;baseRing.position.y=0.06;g.add(baseRing);
+  // 兵力柱
+  const strBar=new THREE.Mesh(new THREE.BoxGeometry(0.7,1,0.7),
+    new THREE.MeshLambertMaterial({color:u.side==='R'?0xff8a8a:0x8ab2ff,transparent:true,opacity:0.95}));
+  g.add(strBar);
+  // 名牌
+  const lbl=makeLabel((u.hq?'★ ':'')+u.leader,{size:30,color:u.side==='R'?'#ffb8b8':'#b8cdff',scale:0.95});
+  lbl.position.y=9.2;g.add(lbl);
+  const lbl2=makeLabel(u.name,{size:22,color:'#fff',scale:0.7});
+  lbl2.position.y=7.9;g.add(lbl2);
+  // 被圍警示
+  const alarm=new THREE.Mesh(new THREE.RingGeometry(3.2,3.6,32),
+    new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:0,side:THREE.DoubleSide}));
+  alarm.rotation.x=-Math.PI/2;alarm.position.y=0.1;g.add(alarm);
+  base.userData.unit=u;
+  scene.add(g);g.visible=false;
+  unitObjs.push({u,g,flag,base,baseRing,strBar,alarm,pickMesh:base,curState:'',curStr:0,segIdx:-1,arrow:null});
+}
+
+/* 部隊插值 */
+function unitAt(u,t){
+  const kf=u.kf;
+  if(t<kf[0][0]) return null;
+  const dieT=u.die??1e9;
+  if(t>dieT+0.6) return null;
+  let i=0;while(i<kf.length-1&&t>=kf[i+1][0])i++;
+  const a=kf[i],b=kf[Math.min(i+1,kf.length-1)];
+  const f=(b[0]===a[0])?0:Math.min(Math.max((t-a[0])/(b[0]-a[0]),0),1);
+  return {lon:a[1]+(b[1]-a[1])*f, lat:a[2]+(b[2]-a[2])*f,
+          str:a[3]+(b[3]-a[3])*f, state:(f>0.999?b[4]:a[4]),
+          seg:i, dying:t>dieT, fade:t>dieT?1-(t-dieT)/0.6:0};
+}
+
+/* ── 移動箭頭 ─────────────────────────────────── */
+const arrowPool=[];
+function makeArrow(colHex){
+  const grp=new THREE.Group();
+  const lineGeo=new THREE.BufferGeometry();
+  lineGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(34*3),3));
+  const line=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:colHex,transparent:true,opacity:0.75}));
+  grp.add(line);
+  const cones=[];
+  for(let i=0;i<3;i++){
+    const c=new THREE.Mesh(new THREE.ConeGeometry(0.7,2.0,8),
+      new THREE.MeshBasicMaterial({color:0xffd24d,transparent:true,opacity:0.95}));
+    grp.add(c);cones.push(c);
+  }
+  scene.add(grp);grp.visible=false;
+  return {grp,line,cones,curve:null};
+}
+function arrowFor(o){ if(!o.arrow){o.arrow=makeArrow(o.u.side==='R'?0xff6a6a:0x6a9aff);} return o.arrow; }
+function updateArrow(o,a,b,clock){
+  const ar=arrowFor(o);
+  const pa=posOf(a[1],a[2],0.6),pb=posOf(b[1],b[2],0.6);
+  const mid=pa.clone().add(pb).multiplyScalar(0.5);mid.y+=pa.distanceTo(pb)*0.16+2;
+  ar.curve=new THREE.QuadraticBezierCurve3(pa,mid,pb);
+  const pts=ar.curve.getPoints(33),attr=ar.line.geometry.attributes.position;
+  for(let i=0;i<34;i++)attr.setXYZ(i,pts[i].x,pts[i].y,pts[i].z);
+  attr.needsUpdate=true;
+  for(let i=0;i<3;i++){
+    const u=(clock*0.3+i/3)%1;
+    const p=ar.curve.getPoint(u),p2=ar.curve.getPoint(Math.min(u+0.02,1));
+    ar.cones[i].position.copy(p);
+    ar.cones[i].lookAt(p2);ar.cones[i].rotateX(Math.PI/2);
+    ar.cones[i].material.opacity=0.95*Math.sin(u*Math.PI);
+  }
+  ar.grp.visible=true;
+}
+
+/* ── 爆炸特效 ─────────────────────────────────── */
+const bursts=[];
+const burstGeoBase=(()=>{const n=42,arr=new Float32Array(n*3);return ()=>new THREE.BufferAttribute(arr.slice(),3);})();
+function spawnExplosion(lon,lat){
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',burstGeoBase());
+  const vel=[];
+  for(let i=0;i<42;i++){
+    const a=Math.random()*Math.PI*2,e=Math.random()*Math.PI/2;
+    const s=2.5+Math.random()*7;
+    vel.push(Math.cos(a)*Math.cos(e)*s,Math.sin(e)*s*1.4,Math.sin(a)*Math.cos(e)*s);
+  }
+  const mat=new THREE.PointsMaterial({color:Math.random()<0.5?0xff7a00:0xffd24d,size:0.85,transparent:true,opacity:1});
+  const pts=new THREE.Points(geo,mat);
+  pts.position.copy(posOf(lon+(Math.random()-0.5)*1.6,lat+(Math.random()-0.5)*1.2,0.8));
+  scene.add(pts);
+  bursts.push({pts,vel,life:0});
+  // 閃光
+  const fl=new THREE.PointLight(0xffaa44,2.2,26);fl.position.copy(pts.position).add(new THREE.Vector3(0,2,0));
+  scene.add(fl);setTimeout(()=>scene.remove(fl),140);
+}
+function stepBursts(dt){
+  for(let i=bursts.length-1;i>=0;i--){
+    const b=bursts[i];b.life+=dt;
+    const f=b.life/0.9;
+    if(f>=1){scene.remove(b.pts);b.pts.geometry.dispose();bursts.splice(i,1);continue;}
+    const at=b.pts.geometry.attributes.position;
+    for(let j=0;j<42;j++){
+      at.setXYZ(j,b.vel[j*3]*f*1.4,Math.max(b.vel[j*3+1]*f-6*f*f,-0.4),b.vel[j*3+2]*f*1.4);
+    }
+    at.needsUpdate=true;
+    b.pts.material.opacity=1-f;
+  }
+}
+
+/* ── 交戰標記（⚔）── */
+const battleIcons=new Map();
+function battleIcon(key,lon,lat,on){
+  let s=battleIcons.get(key);
+  if(on&&!s){ s=makeLabel('⚔ 激戰',{size:34,color:'#ffce5c',scale:1.0}); s.position.copy(posOf(lon,lat,7.5)); scene.add(s); battleIcons.set(key,s);}
+  if(!on&&s){ scene.remove(s); battleIcons.delete(key); }
+  if(s){ s.material.opacity=0.65+0.35*Math.sin(perfClock*6); }
+}
+
+/* ── 包圍圈 ───────────────────────────────────── */
+const siegeRings=new Map();
+function siegeRing(key,lon,lat,on){
+  let r=siegeRings.get(key);
+  if(on&&!r){
+    const m=new THREE.Mesh(new THREE.RingGeometry(5.4,6.0,48),
+      new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:0.8,side:THREE.DoubleSide}));
+    m.rotation.x=-Math.PI/2;m.position.copy(posOf(lon,lat,0.4));
+    scene.add(m);r={m};siegeRings.set(key,r);
+  }
+  if(!on&&r){scene.remove(r.m);siegeRings.delete(key);}
+  if(r){const p=0.85+0.25*Math.sin(perfClock*3);r.m.scale.set(p,p,1);r.m.material.opacity=0.45+0.35*Math.sin(perfClock*3);}
+}
+
+/* ── 天氣 ─────────────────────────────────────── */
+function makeWeather(n,color,size){
+  const geo=new THREE.BufferGeometry();
+  const arr=new Float32Array(n*3);
+  for(let i=0;i<n;i++){arr[i*3]=(Math.random()-0.5)*90;arr[i*3+1]=Math.random()*40;arr[i*3+2]=(Math.random()-0.5)*90;}
+  geo.setAttribute('position',new THREE.BufferAttribute(arr,3));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({color,size,transparent:true,opacity:0.85}));
+  pts.visible=false;scene.add(pts);return pts;
+}
+const snow=makeWeather(1600,0xeef4ff,0.5);
+const rain=makeWeather(1800,0x6fa8ff,0.4);
+function stepWeather(sys,dt,fall,drift){
+  if(!sys.visible)return;
+  const at=sys.geometry.attributes.position;
+  for(let i=0;i<at.count;i++){
+    let y=at.getY(i)-fall*dt;
+    if(y<0){y=38+Math.random()*4;}
+    at.setY(i,y);
+    at.setX(i,at.getX(i)+drift*dt*(Math.sin(i)+1));
+    if(at.getX(i)>45)at.setX(i,-45);
+  }
+  at.needsUpdate=true;
+}
+
+/* ── 計策橫幅 ─────────────────────────────────── */
+const firedStrats=new Set();
+function fireStrategy(name,by){
+  const b=document.getElementById('stratBanner');
+  document.getElementById('stratName').textContent=name;
+  document.getElementById('stratBy').textContent='發動者：'+by;
+  b.classList.add('show');
+  clearTimeout(fireStrategy._t);
+  fireStrategy._t=setTimeout(()=>b.classList.remove('show'),5200);
+}
+
+/* ── 時間軸 / 播放控制 ─────────────────────────── */
+let T=0, playing=true, speed=1, autoCam=true, userDragging=false;
+const BASE_RATE=0.42; // 月/秒
+function ymOf(t){const m=1945*12+7+Math.floor(t);return {y:Math.floor(m/12),mo:m%12+1};}
+function updateClock(){
+  const {y,mo}=ymOf(T);
+  document.getElementById('clockYM').textContent=`${y}年${mo}月`;
+  document.getElementById('clockROC').textContent=`民國${y-1911}年`;
+}
+
+/* 事件卡 */
+let curEvent=null, typeTimer=null;
+function showEvent(ev){
+  curEvent=ev;
+  const card=document.getElementById('eventCard');
+  document.getElementById('evDate').textContent='📅 '+ev.date;
+  document.getElementById('evTitle').textContent=ev.title;
+  document.getElementById('evMeta').innerHTML=ev.meta||'';
+  card.classList.add('show');
+  // 打字機
+  clearInterval(typeTimer);
+  const el=document.getElementById('evDesc');el.textContent='';
+  let i=0;
+  typeTimer=setInterval(()=>{ i+=2; el.textContent=ev.desc.slice(0,i); if(i>=ev.desc.length)clearInterval(typeTimer); },28);
+  // 自動運鏡
+  if(autoCam) flyTo(posOf(ev.loc[0],ev.loc[1],0), ev.dist||55);
+}
+function hideEvent(){curEvent=null;document.getElementById('eventCard').classList.remove('show');}
+
+/* 攝影機飛行 */
+let camTween=null;
+function flyTo(target,dist,dur=2.6){
+  const dir=new THREE.Vector3(0.15,1.35,0.78).normalize();
+  camTween={p0:camera.position.clone(),t0:controls.target.clone(),
+            p1:target.clone().add(dir.multiplyScalar(dist)),t1:target.clone(),
+            st:perfClock,dur};
+}
+function stepCamTween(){
+  if(!camTween)return;
+  let f=(perfClock-camTween.st)/camTween.dur;
+  if(f>=1){f=1;}
+  const e=f<0.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
+  camera.position.lerpVectors(camTween.p0,camTween.p1,e);
+  controls.target.lerpVectors(camTween.t0,camTween.t1,e);
+  if(f===1)camTween=null;
+}
+controls.addEventListener('start',()=>{camTween=null;});
+
+const CAM_PRESETS={
+  all:[[111,33],170], ne:[[123,43],85], n:[[115.5,38.5],75],
+  e:[[118.5,33],80], nw:[[107,35.5],80], s:[[115,23.5],95]
+};
+document.querySelectorAll('#camBtns .btn').forEach(b=>{
+  b.onclick=()=>{const p=CAM_PRESETS[b.dataset.cam];flyTo(posOf(p[0][0],p[0][1],0),p[1]);};
+});
+
+/* 時間軸 UI */
+const tlInput=document.getElementById('tlInput');
+const marksDiv=document.getElementById('tlMarks');
+EVENTS.forEach((ev,i)=>{
+  const m=document.createElement('div');m.className='tlMark';
+  m.style.left=(ev.t0/T_END*100)+'%';
+  m.innerHTML=`<span class="tip">${ev.date}　${ev.title}</span>`;
+  m.onclick=()=>{ setT(ev.t0+0.01); if(!playing)togglePlay(true); };
+  marksDiv.appendChild(m);
+  ev._mark=m;
+});
+tlInput.addEventListener('input',()=>setT(parseFloat(tlInput.value)));
+function setT(v){
+  T=Math.min(Math.max(v,0),T_END);
+  firedStrats.clear(); // 重新觸發計策避免漏看：僅當往回跳
+  for(const ev of EVENTS){ if(ev.fx.strat&&T>ev.fx.strat.at+0.5) firedStrats.add(ev.fx.strat.name); }
+  lastEvent=null;
+}
+function togglePlay(force){
+  playing=force!==undefined?force:!playing;
+  document.getElementById('btnPlay').textContent=playing?'⏸ 暫停':'▶ 播放';
+}
+document.getElementById('btnPlay').onclick=()=>togglePlay();
+document.getElementById('btnRestart').onclick=()=>{setT(0);togglePlay(true);};
+document.querySelectorAll('.spd').forEach(b=>{
+  b.onclick=()=>{speed=parseFloat(b.dataset.s);document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b));};
+});
+document.getElementById('btnAutoCam').onclick=function(){
+  autoCam=!autoCam;
+  this.textContent=autoCam?'🎥 自動運鏡：開':'🎥 自動運鏡：關';
+  this.classList.toggle('on',autoCam);
+  if(!autoCam)camTween=null;
+};
+
+/* Toast */
+let toastT=null;
+function toast(msg){
+  const el=document.getElementById('toast');el.textContent=msg;el.style.opacity=1;
+  clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,2600);
+}
+
+/* 點擊部隊 */
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+canvas.addEventListener('pointerdown',e=>{canvas._px=e.clientX;canvas._py=e.clientY;});
+canvas.addEventListener('pointerup',e=>{
+  if(Math.hypot(e.clientX-canvas._px,e.clientY-canvas._py)>6)return;
+  mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;
+  ray.setFromCamera(mouse,camera);
+  const meshes=unitObjs.filter(o=>o.g.visible).map(o=>o.pickMesh);
+  const hit=ray.intersectObjects(meshes)[0];
+  const pop=document.getElementById('unitPop');
+  if(!hit){pop.style.display='none';return;}
+  const u=hit.object.userData.unit, o=unitObjs.find(x=>x.u===u);
+  document.getElementById('upName').textContent=u.name;
+  document.getElementById('upName').style.color=u.side==='R'?'#ff8a8a':'#8ab2ff';
+  document.getElementById('upLeader').textContent='指揮官：'+u.leader;
+  document.getElementById('upSide').textContent=u.side==='R'?'共軍（中國人民解放軍）':'國軍（國民革命軍）';
+  document.getElementById('upStr').textContent=u.hq?'統帥機關':o.curStr.toFixed(1)+' 萬人';
+  document.getElementById('upState').textContent=o.curState;
+  const fr=document.getElementById('upFateRow');
+  if(u.fate&&T>(u.die||1e9)-1){fr.style.display='flex';document.getElementById('upFate').textContent=u.fate;}
+  else fr.style.display='none';
+  pop.style.left=Math.min(e.clientX+14,innerWidth-260)+'px';
+  pop.style.top=Math.min(e.clientY-10,innerHeight-220)+'px';
+  pop.style.display='block';
+});
+
+/* ── 主更新 ───────────────────────────────────── */
+let lastEvent=null, perfClock=0, endShown=false;
+function update(dt){
+  perfClock+=dt;
+  if(playing){ T+=dt*BASE_RATE*speed; if(T>=T_END){T=T_END;togglePlay(false);} }
+  tlInput.value=T;
+  document.getElementById('tlFill').style.width=(T/T_END*100)+'%';
+  document.getElementById('tlThumb').style.left=(T/T_END*100)+'%';
+  EVENTS.forEach(ev=>ev._mark.classList.toggle('done',T>ev.t1));
+  updateClock();
+  updateCities(T);
+
+  /* 部隊 */
+  let sumR=0,sumB=0;
+  for(const o of unitObjs){
+    const s=unitAt(o.u,T);
+    if(!s){ o.g.visible=false; if(o.arrow)o.arrow.grp.visible=false; continue; }
+    o.g.visible=true;
+    o.g.position.copy(posOf(s.lon,s.lat,0));
+    o.curState=s.state;o.curStr=s.str;
+    if(!o.u.hq){ if(o.u.side==='R')sumR+=s.str;else sumB+=s.str; }
+    // 兵力柱
+    const h=Math.max(s.str*0.075,0.15);
+    o.strBar.scale.y=h;o.strBar.position.set(-1.4,h/2,0);
+    // 旗面波動
+    const at=o.flag.geometry.attributes.position,bs=o.flag.userData.base;
+    for(let i=0;i<at.count;i++){
+      const x=bs[i*3];
+      at.setZ(i,Math.sin(x*1.5+perfClock*5+o.g.position.x)*0.16*(x/4.6+0.55));
+    }
+    at.needsUpdate=true;
+    // 透明度（潰滅淡出）
+    const op=s.dying?Math.max(s.fade,0):1;
+    o.g.traverse(m=>{if(m.material){m.material.opacity=('opacity'in m.material)?op*(m===o.baseRing?0.55:m===o.alarm?m.material.opacity:0.95):1;m.material.transparent=true;}});
+    // 被圍警示
+    const sieged=STATE_SIEGED.some(k=>s.state.includes('被圍'))||s.state.includes('城破')||s.state.includes('坐困');
+    o.alarm.material.opacity=sieged?0.4+0.4*Math.sin(perfClock*5):0;
+    // 移動箭頭
+    const a=o.u.kf[s.seg],b=o.u.kf[Math.min(s.seg+1,o.u.kf.length-1)];
+    const moving=Math.hypot((b[1]-a[1])*SX,(b[2]-a[2])*SZ)>5 && T>=a[0] && T<b[0] && !s.dying;
+    if(moving) updateArrow(o,a,b,perfClock);
+    else if(o.arrow) o.arrow.grp.visible=false;
+  }
+  /* 戰力對比 */
+  const maxP=Math.max(sumR,sumB,1);
+  document.getElementById('pwBlueBar').style.width=(sumB/maxP*100)+'%';
+  document.getElementById('pwRedBar').style.width=(sumR/maxP*100)+'%';
+  document.getElementById('pwBlueNum').textContent=Math.round(sumB*1.6)+'萬'; // 含地方部隊概估
+  document.getElementById('pwRedNum').textContent=Math.round(sumR*1.6)+'萬';
+
+  /* 事件 */
+  const active=EVENTS.find(e=>T>=e.t0&&T<=e.t1);
+  if(active&&active!==lastEvent){ showEvent(active); lastEvent=active; }
+  if(!active&&lastEvent){ hideEvent(); lastEvent=null; }
+
+  let wSnow=false,wRain=false;
+  for(const ev of EVENTS){
+    const on=T>=ev.t0&&T<=ev.t1;
+    /* 交戰特效 */
+    if(ev.fx.battle){
+      battleIcon(ev.title,ev.loc[0],ev.loc[1],on&&playing);
+      if(on&&playing&&Math.random()<dt*3.2) spawnExplosion(ev.loc[0],ev.loc[1]);
+    }
+    /* 包圍圈 */
+    if(ev.fx.siege){ ev.fx.siege.forEach((p,i)=>siegeRing(ev.title+i,p[0],p[1],on)); }
+    /* 計策 */
+    if(ev.fx.strat&&playing&&T>=ev.fx.strat.at&&T<ev.fx.strat.at+0.5&&!firedStrats.has(ev.fx.strat.name)){
+      firedStrats.add(ev.fx.strat.name);
+      fireStrategy(ev.fx.strat.name,ev.fx.strat.by);
+    }
+    /* 天氣 */
+    if(on&&ev.fx.weather==='snow'){wSnow=true;snow.position.copy(posOf(ev.loc[0],ev.loc[1],0));}
+    if(on&&ev.fx.weather==='rain'){wRain=true;rain.position.copy(posOf(ev.loc[0],ev.loc[1],0));}
+  }
+  snow.visible=wSnow;rain.visible=wRain;
+  stepWeather(snow,dt,3.2,0.8);
+  stepWeather(rain,dt,30,0.2);
+  stepBursts(dt);
+  stepCamTween();
+
+  if(T>=T_END&&!endShown){
+    endShown=true;
+    toast('── 全劇終．感謝收看 ──　可拖曳時間軸重溫任一戰役');
+  } else if(T<T_END) endShown=false;
+}
+
+/* ── 主迴圈 ───────────────────────────────────── */
+let lastT=performance.now();
+function loop(){
+  requestAnimationFrame(loop);
+  const now=performance.now();
+  const dt=Math.min((now-lastT)/1000,0.05);
+  lastT=now;
+  update(dt);
+  controls.update();
+  renderer.render(scene,camera);
+}
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+/* ── 開場 ─────────────────────────────────────── */
+document.getElementById('loadMsg').textContent='✓ 3D 引擎就緒';
+function start(auto){
+  autoCam=auto;
+  const btn=document.getElementById('btnAutoCam');
+  btn.textContent=auto?'🎥 自動運鏡：開':'🎥 自動運鏡：關';
+  btn.classList.toggle('on',auto);
+  document.getElementById('intro').classList.add('hide');
+  togglePlay(true);
+  flyTo(posOf(106.5,29.6,0),60,3.5);
+  toast(auto?'節目模式：自動跟隨戰役運鏡，可隨時拖曳改變視角':'互動模式：自由探索，點擊軍旗查看部隊');
+}
+document.getElementById('btnStartAuto').onclick=()=>start(true);
+document.getElementById('btnStartFree').onclick=()=>start(false);
+togglePlay(false);
+loop();
+</script>
+</body>
+</html>
